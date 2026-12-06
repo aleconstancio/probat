@@ -22,7 +22,7 @@ func (s *Server) handleCreateWork(w http.ResponseWriter, r *http.Request, scope 
 	work.Scope = scope
 	out, err := s.cfg.Engine.CreateWork(r.Context(), work)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, out)
@@ -35,7 +35,7 @@ func (s *Server) handleListWorks(w http.ResponseWriter, r *http.Request, scope p
 	}
 	out, err := s.cfg.Engine.ListWorks(r.Context(), scope)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -48,7 +48,7 @@ func (s *Server) handleGetWork(w http.ResponseWriter, r *http.Request, scope pro
 	}
 	out, err := s.cfg.Engine.GetWork(r.Context(), scope, r.PathValue("id"))
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -68,7 +68,7 @@ func (s *Server) handleRegisterEvidence(w http.ResponseWriter, r *http.Request, 
 	ev.Scope = scope
 	out, err := s.cfg.Engine.RegisterEvidence(r.Context(), ev)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, out)
@@ -81,7 +81,7 @@ func (s *Server) handleListEvidences(w http.ResponseWriter, r *http.Request, sco
 	}
 	out, err := s.cfg.Engine.ListEvidences(r.Context(), scope)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -101,7 +101,7 @@ func (s *Server) handleRevokeWorkEvidence(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err := s.cfg.Engine.RevokeEvidence(r.Context(), scope, r.PathValue("evidence_id"), body.RevokingID); err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "revoked"})
@@ -121,7 +121,7 @@ func (s *Server) handleRegisterClaim(w http.ResponseWriter, r *http.Request, sco
 	clm.Scope = scope
 	out, err := s.cfg.Engine.RegisterClaim(r.Context(), clm)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, out)
@@ -134,7 +134,7 @@ func (s *Server) handleListClaims(w http.ResponseWriter, r *http.Request, scope 
 	}
 	out, err := s.cfg.Engine.ListClaims(r.Context(), scope, r.URL.Query().Get("evidence_id"))
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -154,7 +154,7 @@ func (s *Server) handleCommitArtifact(w http.ResponseWriter, r *http.Request, sc
 	req.WorkID = r.PathValue("id")
 	res, err := s.cfg.Engine.CommitArtifact(r.Context(), scope, req)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, res)
@@ -167,7 +167,7 @@ func (s *Server) handleListWorkArtifacts(w http.ResponseWriter, r *http.Request,
 	}
 	out, err := s.cfg.Engine.ListArtifacts(r.Context(), scope, r.PathValue("id"))
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -188,7 +188,7 @@ func (s *Server) handleUnsealArtifact(w http.ResponseWriter, r *http.Request, sc
 	}
 	content, err := s.cfg.Engine.UnsealArtifact(r.Context(), scope, r.PathValue("id"), body.MaskedContent)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"content": content})
@@ -208,7 +208,7 @@ func (s *Server) handlePropose(w http.ResponseWriter, r *http.Request, scope pro
 	prop.WorkID = r.PathValue("id")
 	dec, err := s.cfg.Engine.Propose(r.Context(), scope, prop)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, dec)
@@ -222,7 +222,7 @@ func (s *Server) handleListDecisions(w http.ResponseWriter, r *http.Request, sco
 	q := r.URL.Query()
 	out, err := s.cfg.Engine.ListDecisions(r.Context(), scope, q.Get("work_id"), probat.DecisionStatus(q.Get("status")))
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -235,7 +235,7 @@ func (s *Server) handleGetDecision(w http.ResponseWriter, r *http.Request, scope
 	}
 	dec, err := s.cfg.Engine.GetDecision(r.Context(), scope, r.PathValue("id"))
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, dec)
@@ -255,7 +255,7 @@ func (s *Server) handleApproveDecision(w http.ResponseWriter, r *http.Request, s
 	in.DecisionID = r.PathValue("id")
 	dec, err := s.cfg.Engine.Approve(r.Context(), scope, in)
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, dec)
@@ -274,7 +274,7 @@ func (s *Server) handleRecordOutcome(w http.ResponseWriter, r *http.Request, sco
 	}
 	out.DecisionID = r.PathValue("id")
 	if err := s.cfg.Engine.RecordOutcome(r.Context(), scope, out); err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "recorded"})
@@ -287,7 +287,7 @@ func (s *Server) handleWorkLedger(w http.ResponseWriter, r *http.Request, scope 
 	}
 	entries, err := s.cfg.Engine.ListLedger(r.Context(), scope, r.PathValue("id"))
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, entries)
@@ -300,7 +300,7 @@ func (s *Server) handleWorkAudit(w http.ResponseWriter, r *http.Request, scope p
 	}
 	bundle, err := s.cfg.Engine.ExportBundle(r.Context(), scope, r.PathValue("id"))
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, bundle)
@@ -313,7 +313,7 @@ func (s *Server) handleShredSubject(w http.ResponseWriter, r *http.Request, scop
 	}
 	shredded, err := s.cfg.Engine.ShredSubject(r.Context(), scope, r.PathValue("id"))
 	if err != nil {
-		mapRunError(w, err)
+		mapError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"shredded": shredded})

@@ -7,8 +7,6 @@ import (
 
 	"github.com/aleconstancio/probat"
 	"github.com/aleconstancio/probat/engine"
-	"github.com/aleconstancio/probat/memory"
-	"github.com/aleconstancio/probat/run"
 )
 
 // ScopeResolver extracts the authenticated probat.Scope from an HTTP request.
@@ -19,12 +17,9 @@ type ScopeResolver func(r *http.Request) (probat.Scope, error)
 type ServerConfig struct {
 	ScopeResolver ScopeResolver
 	Engine        *engine.Engine
-	Runs          run.Store
-	Memory        memory.EpistemicStore
-	Digest        memory.DigestSink
 }
 
-// Server serves Probat Runtime API endpoints over stdlib net/http.
+// Server serves Probat accountability sidecar endpoints over stdlib net/http.
 type Server struct {
 	cfg ServerConfig
 	mux *http.ServeMux
@@ -70,23 +65,6 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /v1/works/{id}/ledger", s.withScope(s.handleWorkLedger))
 	s.mux.HandleFunc("GET /v1/works/{id}/audit", s.withScope(s.handleWorkAudit))
 	s.mux.HandleFunc("DELETE /v1/subjects/{id}", s.withScope(s.handleShredSubject))
-
-	// Durable Runs, Artifacts, Approvals & SSE API
-	s.mux.HandleFunc("POST /v1/runs", s.withScope(s.handleCreateRun))
-	s.mux.HandleFunc("GET /v1/runs/{id}", s.withScope(s.handleGetRun))
-	s.mux.HandleFunc("GET /v1/runs/{id}/events", s.withScope(s.handleRunEvents))
-	s.mux.HandleFunc("POST /v1/runs/{id}/cancel", s.withScope(s.handleCancelRun))
-	s.mux.HandleFunc("POST /v1/runs/{id}/resume", s.withScope(s.handleResumeRun))
-	s.mux.HandleFunc("POST /v1/runs/{id}/fork", s.withScope(s.handleForkRun))
-	s.mux.HandleFunc("GET /v1/runs/{id}/checkpoints", s.withScope(s.handleListCheckpoints))
-	s.mux.HandleFunc("GET /v1/runs/{id}/artifacts", s.withScope(s.handleListArtifacts))
-	s.mux.HandleFunc("GET /v1/runs/{id}/artifacts/{artifact_id}", s.withScope(s.handleGetArtifact))
-	s.mux.HandleFunc("GET /v1/runs/{id}/audit", s.withScope(s.handleRunAudit))
-	s.mux.HandleFunc("POST /v1/runs/{id}/actions", s.withScope(s.handleRunAction))
-
-	// Optional Epistemic Memory API
-	s.mux.HandleFunc("GET /v1/memory/digest", s.withScope(s.handleMemoryDigest))
-	s.mux.HandleFunc("POST /v1/memory/evidence/{id}/revoke", s.withScope(s.handleRevokeEvidence))
 }
 
 func (s *Server) withScope(next func(http.ResponseWriter, *http.Request, probat.Scope)) http.HandlerFunc {
@@ -117,20 +95,17 @@ func writeError(w http.ResponseWriter, status int, code, msg string) {
 	})
 }
 
-func mapRunError(w http.ResponseWriter, err error) {
+func mapError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, run.ErrRunNotFound), errors.Is(err, run.ErrCheckpointNotFound), errors.Is(err, probat.ErrNotFound):
+	case errors.Is(err, probat.ErrNotFound):
 		writeError(w, http.StatusNotFound, "NOT_FOUND", err.Error())
-	case errors.Is(err, run.ErrIdempotencyConflict), errors.Is(err, run.ErrRunTerminal),
-		errors.Is(err, run.ErrInvalidTransition), errors.Is(err, run.ErrSnapshotChanged),
-		errors.Is(err, run.ErrLeaseHeld), errors.Is(err, run.ErrAttemptsExhausted),
-		errors.Is(err, probat.ErrConflict), errors.Is(err, probat.ErrAlreadyExists),
+	case errors.Is(err, probat.ErrConflict), errors.Is(err, probat.ErrAlreadyExists),
 		errors.Is(err, probat.ErrStaleApproval), errors.Is(err, probat.ErrSelfApproval),
 		errors.Is(err, probat.ErrInvalidState):
 		writeError(w, http.StatusConflict, "CONFLICT", err.Error())
 	case errors.Is(err, probat.ErrBlocked):
 		writeError(w, http.StatusForbidden, "BLOCKED", err.Error())
-	case errors.Is(err, run.ErrInvalidRequest), errors.Is(err, probat.ErrValidation):
+	case errors.Is(err, probat.ErrValidation):
 		writeError(w, http.StatusBadRequest, "VALIDATION_ERROR", err.Error())
 	default:
 		writeError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")

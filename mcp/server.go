@@ -20,7 +20,7 @@ import (
 )
 
 // Server exposes Probat Engine operations as MCP tools over stdio or any io.Reader/io.Writer.
-// It can run against an in-process *engine.Engine or proxy to a durable probatd HTTP daemon.
+// It can run against an in-process *engine.Engine or proxy to a remote Probat HTTP server.
 type Server struct {
 	eng       *engine.Engine
 	remoteURL string
@@ -33,7 +33,7 @@ func NewServer(eng *engine.Engine, defaultScope probat.Scope) *Server {
 	return &Server{eng: eng, scope: defaultScope}
 }
 
-// NewRemoteServer creates an MCP Server that proxies tool calls to a durable probatd HTTP URL.
+// NewRemoteServer creates an MCP Server that proxies tool calls to a remote Probat HTTP URL.
 func NewRemoteServer(baseURL string, defaultScope probat.Scope) *Server {
 	return &Server{
 		remoteURL: strings.TrimRight(baseURL, "/"),
@@ -400,7 +400,7 @@ func (s *Server) doHTTP(ctx context.Context, method, path string, body []byte) (
 		return nil, err
 	}
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("probatd %s %s: status %d: %s", method, path, resp.StatusCode, strings.TrimSpace(string(respBody)))
+		return nil, fmt.Errorf("probat http %s %s: status %d: %s", method, path, resp.StatusCode, strings.TrimSpace(string(respBody)))
 	}
 	var out any
 	if err := json.Unmarshal(respBody, &out); err != nil {

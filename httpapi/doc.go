@@ -1,4 +1,4 @@
-// Package httpapi exposes Arandu's Runtime API, versioned artifact routes,
-// cryptographic audit dossiers (/audit), and AG-UI SSE streaming endpoints
-// over Go's standard net/http ServeMux without external auth or router bloat.
+// Package httpapi exposes Probat's commit-boundary HTTP sidecar API for works,
+// evidence, claims, sealed artifacts, decisions, subject crypto-shredding, and
+// signed audit bundles over Go's standard net/http ServeMux.
 package httpapi

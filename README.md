@@ -28,7 +28,7 @@ The demo runs an end-to-end regulated workflow locally:
 - **LGPD/GDPR Crypto-Shredding (`guard.KeyringVault`):** PII is masked before model egress and sealed per `(tenant_id, subject_id)` (in-memory or persisted in `probat_subject_keys` wrapped with `PROBAT_VAULT_MASTER_KEY_HEX`). Shredding a subject's key (`DELETE /v1/subjects/{id}`) honors erasure requests without breaking the immutable hash-chained ledger.
 - **Offline Cryptographic Verification (`probat verify`):** `ledger.VerifyBundle(bundle, pub)` verifies hash-chain linkage and Ed25519 signatures 100% offline against an explicit public key (failing closed with `ErrUnsigned` if no trust anchor is provided).
 - **Durable Multi-Tenant PostgreSQL (`FORCE ROW LEVEL SECURITY`):** `migrations/000003_decision_ledger` + `ledger/ledgerpg` + `engine/enginepg` enforce append-only immutability triggers (`work_ledger`) and fail-closed tenant isolation via `current_org_id()`.
-- **Framework-Agnostic Sidecar Integration:** Embed in Go (`engine.WrapTool`, `CommitArtifact`, `Propose`, `Approve`), run as a stdio MCP server (`probat mcp`, optionally proxying to `PROBAT_URL`), or deploy as an HTTP/SSE daemon (`cmd/probatd` with `DATABASE_URL`, `PROBAT_SIGNING_KEY_HEX`, `PROBAT_PACK_DIR`, and `PROBAT_VAULT_MASTER_KEY_HEX`).
+- **Framework-Agnostic Commit-Boundary Integration:** Embed in Go (`engine.WrapTool`, `CommitArtifact`, `Propose`, `Approve`), run as a stdio MCP server (`probat mcp`, optionally proxying to `PROBAT_URL`), or mount `httpapi.NewServer` in your Go service (`engine/enginepg` + `ledger/ledgerpg` for PostgreSQL `FORCE RLS`).
 
 ## Quick Start (Embed in Any Go App)
 
@@ -95,11 +95,10 @@ func main() {
 | `guard/` | `IFCGate`, `PolicyGate`, `Chain`, `CitationVerifier`, `GroundingValidator`, `Anonymizer` (LGPD), `AESGCMTokenVault`, `KeyringVault` (`SubjectKeyStore` + master KEK wrapping) |
 | `engine/` + `engine/enginepg/` | Pluggable `Engine` (`CreateWork`, `RegisterEvidence`, `RegisterClaim`, `CommitArtifact`, `UnsealArtifact`, `ShredSubject`, `Propose`, `Approve`, `ListDecisions`, `RecordOutcome`, `ExportBundle`, `WrapTool`) + Postgres `Store` |
 | `mcp/` | Stdlib-only JSON-RPC 2.0 MCP server (in-process or remote via `PROBAT_URL`: `probat.register_evidence`, `probat.revoke_evidence`, `probat.register_claim`, `probat.commit_artifact`, `probat.propose`, `probat.approve`, `probat.list_pending_approvals`, `probat.get_decision`, `probat.record_outcome`, `probat.list_ledger`, `probat.export_bundle`) |
-| `httpapi/` | Stdlib `net/http` `/v1` API (`/v1/works/...`, `/v1/decisions` queue & approvals/outcomes, `/v1/artifacts/{id}/unseal`, `/v1/subjects/{id}`, `/v1/runs/...`, SSE) |
-| `run/` + `run/runpg/` | Durable runs, `Worker` leases, versioned `Artifact` ledger, checkpoints, time-travel `Fork`, HITL approvals |
-| `memory/` + `memory/memorypg/` | Optional bi-temporal Tier 0/1 epistemic store (`EvidenceRef`, `Claim`, `AsOf`, `QuarantineGate`) |
+| `httpapi/` | Stdlib `net/http` `/v1` API (`/v1/works/...`, `/v1/decisions` queue & approvals/outcomes, `/v1/artifacts/{id}/unseal`, `/v1/subjects/{id}`) |
 | `pack/` | Declarative YAML Compliance Packs (`PolicySpec`, starter `reference/legal-br`) |
-| `cmd/probat` & `cmd/probatd` | CLI (`demo`, `verify`, `mcp`, `pack`) and reference HTTP/Postgres daemon |
+| `cmd/probat` | CLI (`demo`, `verify`, `mcp`, `pack`) |
+| `skills/probat-grounding/` | Portable `agentskills.io` skill teaching agents to emit evidence-anchored `Proposal` payloads |
 
 ## Documentation & Verification
 

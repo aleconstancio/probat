@@ -169,3 +169,21 @@ func TestSidecarEndToEndWorkflow(t *testing.T) {
 		t.Fatalf("expected 404 after crypto-shredding, got %d %s", postShred.Code, postShred.Body.String())
 	}
 }
+
+func TestHTTPAPIFailClosedAndHealthz(t *testing.T) {
+	unauth := httpapi.NewServer(httpapi.ServerConfig{})
+
+	healthReq := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/healthz", nil)
+	rr := httptest.NewRecorder()
+	unauth.ServeHTTP(rr, healthReq)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("expected 200 on /healthz, got %d", rr.Code)
+	}
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/v1/works", nil)
+	rr = httptest.NewRecorder()
+	unauth.ServeHTTP(rr, req)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 without scope resolver, got %d", rr.Code)
+	}
+}

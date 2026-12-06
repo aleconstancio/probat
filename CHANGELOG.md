@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- **Portable Grounding Skill (`skills/probat-grounding/SKILL.md`)**: `agentskills.io`-compatible MIT skill teaching agents how to emit evidence-anchored `Proposal` payloads (verbatim evidence hashes, span-anchored claims, alternatives, unknowns, and abstention rules).
+
+### Removed
+
+- **Orchestration & Legacy Runtime Bloat**: Removed `run/`, `run/runpg/`, `memory/`, `memory/memorypg/`, `cmd/probatd/`, `httpapi/runs.go`, `httpapi/audit.go`, `migrations/000001_runtime.*`, and `migrations/000002_epistemic_memory.*`. Probat v0.2 is a thin, zero-orchestration commit-boundary protocol (`probat`, `jcs/`, `ledger/` + `ledger/ledgerpg/`, `guard/`, `engine/` + `engine/enginepg/`, `pack/`, `mcp/`, `httpapi/`, `cmd/probat`).
+
+### Changed
+
+- **`httpapi` & `migrations`**: Scoped `httpapi.Server` strictly to works, evidence, claims, artifacts, decisions, ledger, and subject crypto-shredding; `migrations.FS` retains `000003_decision_ledger` (`DecisionLedgerUpSQL`) with `FORCE ROW LEVEL SECURITY` and `work_ledger` immutability triggers.
+- **`boundary`**: Enforced `pgx/v5` leaf isolation strictly to `engine/enginepg` and `ledger/ledgerpg`, and `net/http` isolation on `engine/`.
+
+## [0.1.0]
+
 ### Added
 
 - **Durable Postgres Ledger & Engine Store (`migrations/000003_decision_ledger`, `ledger/ledgerpg`, `engine/enginepg`)**: Append-only hash-chained `work_ledger` with immutability trigger and `FORCE ROW LEVEL SECURITY` across `work_ledger`, `probat_works`, `probat_evidences`, `probat_claims`, `probat_artifacts`, `probat_subject_keys`, `probat_proposals`, and `probat_decisions`.

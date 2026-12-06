@@ -22,17 +22,17 @@
 ## Living contracts
 
 `docs/specs/` is migrating from the former `arandu` layout. Until a spec is rewritten, prefer
-`PROJECT.md` and the reassessment over any spec that mentions removed packages (`flow/`, `llm/`,
-`prompt/`, `tool/`), `arandu` module paths, or `cmd/arandud`. The specs are retained for mechanical
+`PROJECT.md` and `README.md` over any spec that mentions removed packages (`flow/`, `llm/`,
+`prompt/`, `tool/`, `run/`, `memory/`), `arandu` module paths, or `cmd/probatd`/`cmd/arandud`. The specs are retained for mechanical
 detail (boundary laws, testing, Postgres/RLS, pack format) that is still accurate.
 
 - [`specs/agent-guide.md`](specs/agent-guide.md) — contribution rules and mechanical laws.
 - [`specs/testing.md`](specs/testing.md) — verification commands and boundary tests.
-- [`specs/memory.md`](specs/memory.md) — epistemic store and bi-temporal claims.
 - [`specs/packs.md`](specs/packs.md) — compliance pack format.
+- [`../skills/probat-grounding/SKILL.md`](../skills/probat-grounding/SKILL.md) — portable agent grounding skill.
 - [`specs/architecture.md`](specs/architecture.md), [`specs/backend.md`](specs/backend.md),
   [`specs/deployment.md`](specs/deployment.md), [`specs/runtime-api.md`](specs/runtime-api.md),
-  [`specs/mcp.md`](specs/mcp.md) — legacy; see the banner at the top of each file.
+  [`specs/memory.md`](specs/memory.md), [`specs/mcp.md`](specs/mcp.md) — legacy; see the banner at the top of each file.
 
 ## Verification
 

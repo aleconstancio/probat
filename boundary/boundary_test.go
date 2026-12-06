@@ -38,9 +38,6 @@ var stdlibShadowNames = map[string]bool{
 var pgxAllowedDirs = map[string]bool{
 	"engine/enginepg": true,
 	"ledger/ledgerpg": true,
-	"memory/memorypg": true,
-	"run/runpg":       true,
-	"cmd/probatd":     true,
 }
 
 func TestArchitectureAndNamingLaws(t *testing.T) {
@@ -135,8 +132,8 @@ func TestArchitectureAndNamingLaws(t *testing.T) {
 				violations = append(violations, fmt.Sprintf("%s: pgx import outside allowed leaf adapters (%q)", rel, dir))
 			}
 
-			// Rule 7: memory/ and engine/ must remain free of net/http.
-			if (dir == "memory" || dir == "engine") && imp == "net/http" {
+			// Rule 7: engine/ must remain free of net/http.
+			if dir == "engine" && imp == "net/http" {
 				violations = append(violations, fmt.Sprintf("%s: %s must not import %q", rel, dir, imp))
 			}
 		}
