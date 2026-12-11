@@ -24,6 +24,4 @@ jobs:
           GIT_AUTHOR_EMAIL: ci@aleconstancio.dev
           GIT_COMMITTER_NAME: CI
           GIT_COMMITTER_EMAIL: ci@aleconstancio.dev
-        run: |
-          export PATH=/run/current-system/sw/bin:$PATH
-          just verify
+        run: nix develop -c just verify

@@ -1,5 +1,5 @@
 {
-  description = "Arandu Development Environment";
+  description = "Probat Development Environment";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";

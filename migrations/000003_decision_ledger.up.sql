@@ -1,7 +1,10 @@
 -- Probat Durable Decision, Evidence, Claim, Artifact & Append-Only Hash-Chained Ledger Schema
 
 CREATE OR REPLACE FUNCTION current_org_id() RETURNS TEXT AS $$
-    SELECT NULLIF(current_setting('app.current_organization', true), '');
+    SELECT COALESCE(
+        NULLIF(current_setting('app.current_tenant', true), ''),
+        NULLIF(current_setting('app.current_organization', true), '')
+    );
 $$ LANGUAGE SQL STABLE;
 
 CREATE TABLE IF NOT EXISTS work_ledger (
