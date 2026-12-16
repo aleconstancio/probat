@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26.x"
+          check-latest: true
           cache: true
           cache-dependency-path: "**/go.sum"
       - name: Verify dependencies
@@ -38,6 +39,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26.x"
+          check-latest: true
           cache: true
           cache-dependency-path: "**/go.sum"
       - name: Install govulncheck
@@ -54,6 +56,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26.x"
+          check-latest: true
           cache: true
           cache-dependency-path: "**/go.sum"
       - name: Generate SBOM
