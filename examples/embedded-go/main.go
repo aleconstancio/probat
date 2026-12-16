@@ -7,9 +7,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/engine"
-	"github.com/aleconstancio/probat/ledger"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/engine"
+	"github.com/aleconstancio/probat/v2/ledger"
 )
 
 func main() {

@@ -13,10 +13,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/guard"
-	"github.com/aleconstancio/probat/internal/id"
-	"github.com/aleconstancio/probat/ledger"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/guard"
+	"github.com/aleconstancio/probat/v2/internal/id"
+	"github.com/aleconstancio/probat/v2/ledger"
 )
 
 // Option configures an Engine instance.
@@ -104,18 +104,19 @@ func WithVerifiers(vs ...probat.Verifier) Option {
 
 // Engine is the primary in-process entry point for Probat.
 type Engine struct {
-	mu         sync.Mutex
-	store      Store
-	signer     probat.Signer
-	ledger     ledger.Store
-	gate       probat.Gate
-	authority  probat.AuthorityResolver
-	policy     probat.PolicyEngine
-	anonymizer *guard.Anonymizer
-	vault      guard.TokenVault
-	observer   probat.Observer
-	verifiers  []probat.Verifier
-	now        func() time.Time
+	mu              sync.Mutex
+	store           Store
+	signer          probat.Signer
+	ledger          ledger.Store
+	gate            probat.Gate
+	authority       probat.AuthorityResolver
+	policy          probat.PolicyEngine
+	anonymizer      *guard.Anonymizer
+	vault           guard.TokenVault
+	observer        probat.Observer
+	verifiers       []probat.Verifier
+	revokedMandates map[string]string
+	now             func() time.Time
 }
 
 // New constructs an Engine with safe deterministic defaults (ephemeral Ed25519 signer,
@@ -126,12 +127,13 @@ func New(opts ...Option) (*Engine, error) {
 		return nil, err
 	}
 	e := &Engine{
-		store:      NewMemoryStore(),
-		signer:     signer,
-		gate:       &guard.IFCGate{},
-		anonymizer: guard.NewAnonymizer(guard.LGPDProfile()),
-		vault:      guard.NewKeyringVault(),
-		now:        func() time.Time { return time.Now().UTC() },
+		store:           NewMemoryStore(),
+		signer:          signer,
+		gate:            &guard.IFCGate{},
+		anonymizer:      guard.NewAnonymizer(guard.LGPDProfile()),
+		vault:           guard.NewKeyringVault(),
+		revokedMandates: make(map[string]string),
+		now:             func() time.Time { return time.Now().UTC() },
 	}
 	for _, opt := range opts {
 		if opt != nil {
@@ -259,6 +261,62 @@ func (e *Engine) RegisterEvidence(ctx context.Context, ev probat.Evidence) (prob
 	return ev, nil
 }
 
+// RevokeMandate marks mandateID as revoked in scope's tenant, cascading to invalidate
+// any proposals or pending approvals whose delegation chain includes mandateID.
+// If workID is non-empty, a signed mandate.revoked entry is appended to the ledger.
+func (e *Engine) RevokeMandate(ctx context.Context, scope probat.Scope, mandateID, workID, reason string) error {
+	if err := scope.Validate(); err != nil {
+		return err
+	}
+	if mandateID == "" {
+		return fmt.Errorf("%w: mandate_id is required", probat.ErrValidation)
+	}
+	if reason == "" {
+		reason = "mandate revoked"
+	}
+	e.mu.Lock()
+	e.revokedMandates[scopeKey(scope.TenantID, mandateID)] = reason
+	e.mu.Unlock()
+
+	if workID != "" {
+		if _, err := e.ledger.Append(ctx, probat.LedgerEntry{
+			TenantID:        scope.TenantID,
+			WorkID:          workID,
+			Kind:            "mandate.revoked",
+			PayloadRef:      mandateID,
+			ActorID:         scope.ActorID,
+			DelegationChain: scope.DelegationChain,
+			DenyReason:      reason,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// IsMandateRevoked reports whether mandateID has been revoked in tenantID.
+func (e *Engine) IsMandateRevoked(tenantID, mandateID string) bool {
+	if tenantID == "" || mandateID == "" {
+		return false
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	_, ok := e.revokedMandates[scopeKey(tenantID, mandateID)]
+	return ok
+}
+
+func (e *Engine) checkScopeMandatesLocked(s probat.Scope, now time.Time) (string, bool) {
+	if s.ExpiredAt(now) {
+		return "delegation mandate expired", true
+	}
+	for _, mid := range s.AllMandateIDs() {
+		if reason, ok := e.revokedMandates[scopeKey(s.TenantID, mid)]; ok {
+			return fmt.Sprintf("mandate %q revoked: %s", mid, reason), true
+		}
+	}
+	return "", false
+}
+
 // RevokeEvidence marks an existing Evidence as revoked by revokingID, invalidating
 // any pending approvals that depend on it.
 func (e *Engine) RevokeEvidence(ctx context.Context, scope probat.Scope, evidenceID, revokingID string) error {
@@ -317,13 +375,12 @@ func (e *Engine) RegisterClaim(ctx context.Context, clm probat.Claim) (probat.Cl
 
 // CommitArtifactRequest describes a deliverable artifact to verify, mask/seal, version, and log.
 type CommitArtifactRequest struct {
-	WorkID       string   `json:"work_id"`
-	Name         string   `json:"name"`
-	MediaType    string   `json:"media_type,omitempty"`
-	Content      string   `json:"content"`
-	EvidenceIDs  []string `json:"evidence_ids,omitempty"`
-	MinCitations int      `json:"min_citations,omitempty"`
-	SubjectID    string   `json:"subject_id,omitempty"` // optional LGPD subject key for crypto-shreddable PII sealing
+	WorkID      string   `json:"work_id"`
+	Name        string   `json:"name"`
+	MediaType   string   `json:"media_type,omitempty"`
+	Content     string   `json:"content"`
+	EvidenceIDs []string `json:"evidence_ids,omitempty"`
+	SubjectID   string   `json:"subject_id,omitempty"` // optional LGPD subject key for crypto-shreddable PII sealing
 }
 
 // CommitArtifactResult returns the versioned ArtifactRef, masked content (if anonymized),
@@ -346,7 +403,6 @@ func (e *Engine) CommitArtifact(ctx context.Context, scope probat.Scope, req Com
 	}
 
 	minTrust := probat.TrustHumanArbitrated
-	allowedIDs := make(map[string]bool, len(req.EvidenceIDs))
 	for _, evID := range req.EvidenceIDs {
 		ev, err := e.store.GetEvidence(ctx, scope.TenantID, evID)
 		if err != nil {
@@ -356,21 +412,12 @@ func (e *Engine) CommitArtifact(ctx context.Context, scope probat.Scope, req Com
 			return CommitArtifactResult{}, fmt.Errorf("%w: evidence %q was revoked", probat.ErrStaleApproval, evID)
 		}
 		minTrust = probat.MinTrust(minTrust, ev.Trust)
-		allowedIDs[evID] = true
 	}
 	if len(req.EvidenceIDs) == 0 {
 		minTrust = probat.TrustAgentInference
 	}
 
-	verifiers := make([]probat.Verifier, 0, 1+len(e.verifiers))
-	if len(req.EvidenceIDs) > 0 || req.MinCitations > 0 {
-		verifiers = append(verifiers, guard.NewCitationVerifier(guard.CitationConfig{
-			AllowedIDs:   allowedIDs,
-			MinCitations: req.MinCitations,
-		}))
-	}
-	verifiers = append(verifiers, e.verifiers...)
-	for _, v := range verifiers {
+	for _, v := range e.verifiers {
 		viols, err := v.Verify(ctx, req.Content, nil)
 		if err != nil {
 			return CommitArtifactResult{}, err
@@ -465,6 +512,33 @@ func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Pr
 	}
 
 	now := e.now()
+	e.mu.Lock()
+	revReason, revoked := e.checkScopeMandatesLocked(scope, now)
+	e.mu.Unlock()
+	if revoked {
+		_, _ = e.ledger.Append(ctx, probat.LedgerEntry{
+			TenantID:        scope.TenantID,
+			WorkID:          prop.WorkID,
+			Kind:            "proposal.mandate_revoked",
+			ActorID:         prop.ActorID,
+			DelegationChain: scope.DelegationChain,
+			DenyReason:      revReason,
+		})
+		return probat.Decision{}, fmt.Errorf("%w: %s", probat.ErrMandateRevoked, revReason)
+	}
+	if eff := scope.EffectivePrivilege(); eff > 0 && prop.Privilege > eff {
+		reason := fmt.Sprintf("action privilege %s exceeds delegated ceiling %s", prop.Privilege, eff)
+		_, _ = e.ledger.Append(ctx, probat.LedgerEntry{
+			TenantID:        scope.TenantID,
+			WorkID:          prop.WorkID,
+			Kind:            "proposal.delegation_escalation",
+			ActorID:         prop.ActorID,
+			DelegationChain: scope.DelegationChain,
+			DenyReason:      reason,
+		})
+		return probat.Decision{}, fmt.Errorf("%w: %s", probat.ErrDelegationEscalation, reason)
+	}
+
 	minTrust := probat.TrustHumanArbitrated
 	var evidences []probat.Evidence
 	var claims []probat.Claim
@@ -658,14 +732,20 @@ func (e *Engine) Propose(ctx context.Context, scope probat.Scope, prop probat.Pr
 	if prop.Artifact != nil {
 		artID = prop.Artifact.ID
 	}
+	denyReason := ""
+	if dec.Status == probat.DecisionRejected || dec.Status == probat.DecisionAbstained {
+		denyReason = dec.Reason
+	}
 	if _, err := e.ledger.Append(ctx, probat.LedgerEntry{
-		TenantID:      scope.TenantID,
-		WorkID:        prop.WorkID,
-		Kind:          "proposal." + string(dec.Status),
-		DecisionID:    dec.ID,
-		ArtifactID:    artID,
-		ChallengeHash: dec.ChallengeHash,
-		ActorID:       prop.ActorID,
+		TenantID:        scope.TenantID,
+		WorkID:          prop.WorkID,
+		Kind:            "proposal." + string(dec.Status),
+		DecisionID:      dec.ID,
+		ArtifactID:      artID,
+		ChallengeHash:   dec.ChallengeHash,
+		ActorID:         prop.ActorID,
+		DelegationChain: scope.DelegationChain,
+		DenyReason:      denyReason,
 	}); err != nil {
 		return probat.Decision{}, err
 	}
@@ -703,6 +783,27 @@ func (e *Engine) Approve(ctx context.Context, scope probat.Scope, in ApprovalInp
 	}
 	if sameControlBoundary(dec, scope) {
 		return probat.Decision{}, probat.ErrSelfApproval
+	}
+	now := e.now()
+	if revReason, revoked := e.checkScopeMandatesLocked(dec.Scope, now); revoked {
+		dec.Status = probat.DecisionRejected
+		dec.Reason = revReason
+		dec.UpdatedAt = now
+		_ = e.store.SaveDecision(ctx, dec)
+		_, _ = e.ledger.Append(ctx, probat.LedgerEntry{
+			TenantID:        scope.TenantID,
+			WorkID:          dec.WorkID,
+			Kind:            "approval.mandate_revoked",
+			DecisionID:      dec.ID,
+			ChallengeHash:   dec.ChallengeHash,
+			ActorID:         scope.ActorID,
+			DelegationChain: dec.Scope.DelegationChain,
+			DenyReason:      revReason,
+		})
+		return probat.Decision{}, fmt.Errorf("%w: %s", probat.ErrMandateRevoked, revReason)
+	}
+	if revReason, revoked := e.checkScopeMandatesLocked(scope, now); revoked {
+		return probat.Decision{}, fmt.Errorf("%w: %s", probat.ErrMandateRevoked, revReason)
 	}
 	if in.ExpectedChallengeHash != "" && in.ExpectedChallengeHash != dec.ChallengeHash {
 		return probat.Decision{}, probat.ErrStaleApproval
@@ -860,6 +961,15 @@ func (e *Engine) ExportBundle(ctx context.Context, scope probat.Scope, workID st
 	}, e.signer)
 }
 
+// ExportDSSE exports a signed DSSE / in-toto v1 attestation envelope for workID.
+func (e *Engine) ExportDSSE(ctx context.Context, scope probat.Scope, workID string) (ledger.DSSEEnvelope, error) {
+	bundle, err := e.ExportBundle(ctx, scope, workID)
+	if err != nil {
+		return ledger.DSSEEnvelope{}, err
+	}
+	return ledger.SealDSSE(ctx, bundle, e.signer)
+}
+
 // WrapTool wraps any Go function with Probat's deterministic Propose gate and Outcome
 // recording so external agent frameworks (eino, adk-go, or plain Go) can plug in
 // with a single call.
@@ -907,17 +1017,27 @@ func WrapTool[In, Out any](
 }
 
 func sameControlBoundary(dec probat.Decision, approver probat.Scope) bool {
-	if dec.ProposerID != "" && dec.ProposerID == approver.ActorID {
-		return true
+	propActors := make(map[string]struct{})
+	if dec.ProposerID != "" {
+		propActors[dec.ProposerID] = struct{}{}
 	}
-	if approver.DelegatedBy != "" && approver.DelegatedBy == dec.ProposerID {
-		return true
+	for _, a := range dec.Scope.AllActors() {
+		propActors[a] = struct{}{}
 	}
-	if dec.Scope.DelegatedBy != "" && dec.Scope.DelegatedBy == approver.ActorID {
-		return true
+	for _, a := range approver.AllActors() {
+		if _, match := propActors[a]; match {
+			return true
+		}
 	}
-	if approver.MandateID != "" && approver.MandateID == dec.Scope.MandateID {
-		return true
+
+	propMandates := make(map[string]struct{})
+	for _, m := range dec.Scope.AllMandateIDs() {
+		propMandates[m] = struct{}{}
+	}
+	for _, m := range approver.AllMandateIDs() {
+		if _, match := propMandates[m]; match {
+			return true
+		}
 	}
 	return false
 }

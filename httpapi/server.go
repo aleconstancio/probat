@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/engine"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/engine"
 )
 
 // ScopeResolver extracts the authenticated probat.Scope from an HTTP request.

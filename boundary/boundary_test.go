@@ -14,12 +14,11 @@ import (
 	"testing"
 )
 
-const modulePath = "github.com/aleconstancio/probat"
+const modulePath = "github.com/aleconstancio/probat/v2"
 
 var allowedExternalPrefixes = []string{
 	"github.com/DATA-DOG/go-sqlmock",
 	"github.com/jackc/pgx",
-	"gopkg.in/yaml.v3",
 }
 
 var stdlibShadowNames = map[string]bool{

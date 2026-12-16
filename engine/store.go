@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/v2"
 )
 
 // ArtifactRecord stores an ArtifactRef alongside its optional LGPD subject key ID

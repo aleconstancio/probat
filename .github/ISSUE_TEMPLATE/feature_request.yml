@@ -14,7 +14,7 @@ body:
     id: proposal
     attributes:
       label: Proposed Design
-      description: Describe how this fits Arandu's stdlib-only root contracts and package boundaries.
+      description: Describe how this fits Probat's stdlib-only root contracts and package boundaries.
     validations:
       required: true
   - type: checkboxes
@@ -22,5 +22,5 @@ body:
     attributes:
       label: Dependency Impact
       options:
-        - label: Zero new dependencies in root `package arandu` (stdlib-only invariant respected)
+        - label: Zero new dependencies in root `package probat` (stdlib-only invariant respected)
           required: true

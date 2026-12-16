@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/engine"
-	"github.com/aleconstancio/probat/ledger"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/engine"
+	"github.com/aleconstancio/probat/v2/ledger"
 )
 
 type stubAuthorityResolver struct {
@@ -64,11 +64,10 @@ func TestEngineEndToEndAndAntiTOCTOU(t *testing.T) {
 	}
 
 	commitRes, err := eng.CommitArtifact(ctx, scope, engine.CommitArtifactRequest{
-		WorkID:       "case-1",
-		Name:         "petition.md",
-		Content:      "Petition for CPF 123.456.789-09 grounded in [" + ev.ID + "].",
-		EvidenceIDs:  []string{ev.ID},
-		MinCitations: 1,
+		WorkID:      "case-1",
+		Name:        "petition.md",
+		Content:     "Petition for CPF 123.456.789-09 grounded in [" + ev.ID + "].",
+		EvidenceIDs: []string{ev.ID},
 	})
 	if err != nil {
 		t.Fatalf("CommitArtifact: %v", err)

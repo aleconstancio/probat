@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/engine"
-	"github.com/aleconstancio/probat/httpapi"
-	"github.com/aleconstancio/probat/mcp"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/engine"
+	"github.com/aleconstancio/probat/v2/httpapi"
+	"github.com/aleconstancio/probat/v2/mcp"
 )
 
-func TestMCPStdioInitializeAndPropose(t *testing.T) {
+func TestMCPStdioInitializeAndFiveAtomicVerbs(t *testing.T) {
 	eng, err := engine.New()
 	if err != nil {
 		t.Fatal(err)
@@ -24,8 +24,9 @@ func TestMCPStdioInitializeAndPropose(t *testing.T) {
 	input := strings.Join([]string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`,
-		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"probat.propose","arguments":{"work_id":"w1","action":"file_petition","privilege":30}}}`,
-		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"probat.list_pending_approvals","arguments":{"work_id":"w1"}}}`,
+		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"probat.evidence","arguments":{"source_uri":"mailto:client@example.com","raw_content":"approve wire","trust":10}}}`,
+		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"probat.propose","arguments":{"work_id":"w1","action":"file_petition","privilege":30}}}`,
+		`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"probat.export_bundle","arguments":{"work_id":"w1","format":"dsse"}}}`,
 	}, "\n") + "\n"
 
 	var out bytes.Buffer
@@ -33,8 +34,10 @@ func TestMCPStdioInitializeAndPropose(t *testing.T) {
 		t.Fatalf("ServeStdio: %v", err)
 	}
 	res := out.String()
-	if !strings.Contains(res, `"probat.propose"`) || !strings.Contains(res, `escalated`) || !strings.Contains(res, `"probat.list_pending_approvals"`) {
-		t.Fatalf("unexpected MCP output: %s", res)
+	for _, want := range []string{`"probat.evidence"`, `"probat.propose"`, `"probat.approve"`, `"probat.revoke"`, `"probat.export_bundle"`, `escalated`, `application/vnd.in-toto+json`} {
+		if !strings.Contains(res, want) {
+			t.Fatalf("missing %q in MCP output: %s", want, res)
+		}
 	}
 }
 

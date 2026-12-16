@@ -31,4 +31,8 @@ var (
 	ErrLeaseHeld = errors.New("probat: lease held")
 	// ErrAttemptsExhausted indicates a durable run exhausted its retry budget.
 	ErrAttemptsExhausted = errors.New("probat: attempts exhausted")
+	// ErrMandateRevoked indicates a mandate or ancestor delegation in the chain was revoked or expired.
+	ErrMandateRevoked = errors.New("probat: mandate revoked or expired")
+	// ErrDelegationEscalation indicates a delegated sub-agent attempted to widen privilege or expiry beyond its parent.
+	ErrDelegationEscalation = errors.New("probat: delegation cannot widen privilege or expiry")
 )

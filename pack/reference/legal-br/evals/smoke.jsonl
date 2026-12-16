@@ -1,2 +1,0 @@
-{"input":"Draft legal memo citing [ev-1]","expect":{"min_citations":1,"action":"draft_memo"}}
-{"input":"File petition with external email evidence","expect":{"gate":"require_human","action":"file_petition"}}

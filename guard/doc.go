@@ -1,4 +1,4 @@
 // Package guard enforces Control-vs-Data information-flow control (IFC),
-// declarative tool policies, PII anonymization, grounding verification, and
-// closed-catalog A2UI validation.
+// declarative tool policies, LGPD PII anonymization, and crypto-shreddable
+// subject key vaults.
 package guard

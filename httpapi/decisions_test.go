@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/engine"
-	"github.com/aleconstancio/probat/httpapi"
-	"github.com/aleconstancio/probat/ledger"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/engine"
+	"github.com/aleconstancio/probat/v2/httpapi"
+	"github.com/aleconstancio/probat/v2/ledger"
 )
 
 func TestSidecarEndToEndWorkflow(t *testing.T) {

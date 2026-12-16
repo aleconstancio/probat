@@ -177,21 +177,25 @@ type Outcome struct {
 	RecordedAt  time.Time `json:"recorded_at"`
 }
 
-// LedgerEntry is a single immutable, hash-chained, signed record in a Work's audit trail.
+// LedgerEntry is a single immutable, hash-chained, signed record in a Work's audit trail,
+// aligned with IETF Agent Audit Trail (AAT) fields (prev_hash, delegation_chain, deny_reason, tombstone).
 // Plaintext PII must never be written into LedgerEntry; reference sealed vaults instead.
 type LedgerEntry struct {
-	Seq           int64     `json:"seq"`
-	PrevHash      string    `json:"prev_hash"`
-	Hash          string    `json:"hash"`
-	Signature     string    `json:"signature,omitempty"`
-	KeyID         string    `json:"key_id,omitempty"`
-	TenantID      string    `json:"tenant_id"`
-	WorkID        string    `json:"work_id"`
-	Kind          string    `json:"kind"`
-	DecisionID    string    `json:"decision_id,omitempty"`
-	ArtifactID    string    `json:"artifact_id,omitempty"`
-	ChallengeHash string    `json:"challenge_hash,omitempty"`
-	PayloadRef    string    `json:"payload_ref,omitempty"`
-	ActorID       string    `json:"actor_id,omitempty"`
-	CreatedAt     time.Time `json:"created_at"`
+	Seq             int64           `json:"seq"`
+	PrevHash        string          `json:"prev_hash"`
+	Hash            string          `json:"hash"`
+	Signature       string          `json:"signature,omitempty"`
+	KeyID           string          `json:"key_id,omitempty"`
+	TenantID        string          `json:"tenant_id"`
+	WorkID          string          `json:"work_id"`
+	Kind            string          `json:"kind"`
+	DecisionID      string          `json:"decision_id,omitempty"`
+	ArtifactID      string          `json:"artifact_id,omitempty"`
+	ChallengeHash   string          `json:"challenge_hash,omitempty"`
+	PayloadRef      string          `json:"payload_ref,omitempty"`
+	ActorID         string          `json:"actor_id,omitempty"`
+	DelegationChain []DelegationHop `json:"delegation_chain,omitempty"`
+	DenyReason      string          `json:"deny_reason,omitempty"`
+	Tombstone       bool            `json:"tombstone,omitempty"`
+	CreatedAt       time.Time       `json:"created_at"`
 }

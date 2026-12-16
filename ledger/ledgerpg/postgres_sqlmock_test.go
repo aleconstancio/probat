@@ -8,9 +8,9 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/ledger"
-	"github.com/aleconstancio/probat/ledger/ledgerpg"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/ledger"
+	"github.com/aleconstancio/probat/v2/ledger/ledgerpg"
 )
 
 func TestPostgresStoreAppendAndList(t *testing.T) {

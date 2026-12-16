@@ -4,7 +4,7 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/v2"
 )
 
 // AuditObserver emits structured runtime events omitting raw PII by default.

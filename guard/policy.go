@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/v2"
 )
 
 // RuleAction defines the declarative action for a named action pattern.

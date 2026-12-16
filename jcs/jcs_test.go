@@ -3,7 +3,7 @@ package jcs_test
 import (
 	"testing"
 
-	"github.com/aleconstancio/probat/jcs"
+	"github.com/aleconstancio/probat/v2/jcs"
 )
 
 func TestCanonicalizeJSON(t *testing.T) {

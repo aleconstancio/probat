@@ -9,11 +9,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/engine"
-	"github.com/aleconstancio/probat/guard"
-	"github.com/aleconstancio/probat/internal/sqlutil"
-	"github.com/aleconstancio/probat/migrations"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/engine"
+	"github.com/aleconstancio/probat/v2/guard"
+	"github.com/aleconstancio/probat/v2/internal/sqlutil"
+	"github.com/aleconstancio/probat/v2/migrations"
 )
 
 // PostgresStore is a PostgreSQL-backed engine.Store and guard.SubjectKeyStore enforcing tenant RLS.

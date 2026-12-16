@@ -10,7 +10,7 @@ import (
 	"io"
 	"sync"
 
-	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/v2"
 )
 
 // TokenVault seals and unseals reversible PII TokenMaps across distributed workers

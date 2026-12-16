@@ -1,39 +1,49 @@
 # Probat
 
-> **Pure-Go (`CGO_ENABLED=0`) accountable decision substrate for regulated AI workflows.**
+> **Zero-dependency Go (`CGO_ENABLED=0`) commit-boundary protocol and MCP proxy for verifiable, accountable AI agents.**
 
 [![CI](https://github.com/aleconstancio/probat/actions/workflows/ci.yml/badge.svg)](https://github.com/aleconstancio/probat/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/aleconstancio/probat.svg)](https://pkg.go.dev/github.com/aleconstancio/probat)
-[![Go 1.25+](https://img.shields.io/badge/Go-1.25+-00ADD8?style=flat&logo=go)](https://go.dev)
+[![Security](https://github.com/aleconstancio/probat/actions/workflows/security.yml/badge.svg)](https://github.com/aleconstancio/probat/actions/workflows/security.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/aleconstancio/probat/v2.svg)](https://pkg.go.dev/github.com/aleconstancio/probat/v2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Agent frameworks orchestrate deliberation; closed enterprise platforms like Palantir AIP keep the accountability layer proprietary. **Probat** is the open, embeddable Go substrate that sits at the **commit boundary** of any agent stack (`eino`, `adk-go`, `LangGraph`, `Claude Code`, or plain Go): **evidence & authority binding, deliverable verification, PII crypto-shredding, anti-TOCTOU human confirmation, and an offline-verifiable Ed25519/JCS ledger**.
+Domain reasoning and prompt workflows belong in frontier models and portable skills (`agentskills.io`). **Probat v2** enforces only what a probabilistic model cannot guarantee on its own at the **commit boundary**: transparent MCP interception (`probat proxy`), monotonic multi-hop delegation with cascading revocation, anti-TOCTOU human confirmation (`ChallengeHash`), LGPD/GDPR PII crypto-shredding (`KeyringVault`), and offline-verifiable **RFC 8785 JCS + Ed25519** and **DSSE / in-toto v1** audit receipts.
 
-## Try It in 10 Seconds (Zero API Keys)
+## Try It in 10 Seconds (Zero API Keys, Zero Runtime Dependencies)
 
 ```bash
 go run ./cmd/probat demo
 ```
 
-The demo runs an end-to-end regulated workflow locally:
-1. Registers untrusted external evidence (`TrustUntrustedExternal`) anchored by SHA-256.
-2. Verifies citations (`CitationVerifier`), masks & seals LGPD PII under a subject key (`KeyringVault`), and versions a deliverable `ArtifactRef`.
-3. Adjudicates a privileged action via `IFCGate` (`escalated`), blocking self-approval and delegate approval (`ErrSelfApproval`).
-4. Confirms via a second actor bound to the exact `ChallengeHash` (anti-TOCTOU), exports an **RFC 8785 JCS + Ed25519** `AuditBundle`, verifies it offline against the explicit public key, and crypto-shreds the subject key while keeping the ledger chain intact.
+The demo runs a complete regulated workflow offline:
+1. Derives a narrowed sub-agent scope via monotonic multi-hop delegation (`Scope.Delegate`).
+2. Registers untrusted external evidence anchored by SHA-256 and seals LGPD PII under a per-subject key (`KeyringVault`).
+3. Adjudicates a privileged action via `IFCGate` (`escalated`), blocking self-approval across the entire delegation chain (`ErrSelfApproval`).
+4. Confirms via an independent reviewer bound to the exact `ChallengeHash` (anti-TOCTOU), exports both a native `AuditBundle` and a **DSSE / in-toto v1** envelope, verifies both 100% offline against the public key, and crypto-shreds the subject key while keeping the hash chain intact.
+
+## Wrap Any MCP Server in One Line (`probat proxy`)
+
+```bash
+probat proxy --ledger ./audit.jsonl --privileged send_payment,delete_record -- npx @modelcontextprotocol/server-postgres
+```
+
+- **Read-only tools** forward transparently and automatically register SHA-256 hashes of their output as untrusted `Evidence` (tainting the session via `IFCGate` without relying on agent cooperation).
+- **Privileged tools** are intercepted before reaching upstream, adjudicated against delegation ceilings and revocation state, paused with `approval_required` + `decision_id` + `challenge_hash`, and logged as signed receipts in the append-only JSONL `FileStore` (or PostgreSQL `FORCE RLS`).
+- **Offline verification:** verify either native bundles or DSSE/in-toto envelopes with `probat verify bundle.json --pubkey <hex>`.
 
 ## Core Guarantees
 
-- **Stdlib-only kernel (`probat` + `jcs/` + `ledger/`):** `Work`, `Scope` (with delegation & `MandateID`), monotonic `TrustLevel`, `Authority` (effective windows + `Treatment`), `Evidence`, span-anchored `Claim`, `ArtifactRef`, `Proposal` (with `Alternatives`, `Assumptions`, `Unknowns`, `Dissent`), `Decision`, `Outcome`, and `LedgerEntry` — plus `AuthorityResolver` and `PolicyEngine` ports.
-- **Anti-TOCTOU & Separation of Duties (`engine/`):** Approvals bind to `ChallengeHash = JCS(ArtifactSHA256 + Version + CanonicalArgs + EvidenceHashes + ClaimIDs + Authorities + Unknowns + PolicyDigest)`. Revoking cited evidence or drifting hashes invalidates pending approvals (`ErrStaleApproval`); proposers and their delegates (`DelegatedBy`, `MandateID`) cannot approve their own proposals (`ErrSelfApproval`).
-- **LGPD/GDPR Crypto-Shredding (`guard.KeyringVault`):** PII is masked before model egress and sealed per `(tenant_id, subject_id)` (in-memory or persisted in `probat_subject_keys` wrapped with `PROBAT_VAULT_MASTER_KEY_HEX`). Shredding a subject's key (`DELETE /v1/subjects/{id}`) honors erasure requests without breaking the immutable hash-chained ledger.
-- **Offline Cryptographic Verification (`probat verify`):** `ledger.VerifyBundle(bundle, pub)` verifies hash-chain linkage and Ed25519 signatures 100% offline against an explicit public key (failing closed with `ErrUnsigned` if no trust anchor is provided).
-- **Durable Multi-Tenant PostgreSQL (`FORCE ROW LEVEL SECURITY`):** `migrations/000003_decision_ledger` + `ledger/ledgerpg` + `engine/enginepg` enforce append-only immutability triggers (`work_ledger`) and fail-closed tenant isolation via `current_org_id()`.
-- **Framework-Agnostic Commit-Boundary Integration:** Embed in Go (`engine.WrapTool`, `CommitArtifact`, `Propose`, `Approve`), run as a stdio MCP server (`probat mcp`, optionally proxying to `PROBAT_URL`), or mount `httpapi.NewServer` in your Go service (`engine/enginepg` + `ledger/ledgerpg` for PostgreSQL `FORCE RLS`).
+- **Zero third-party runtime dependencies:** 100% Go stdlib across root, `jcs/`, `ledger/`, `guard/`, `engine/`, `mcp/`, `httpapi/`, and `cmd/probat`.
+- **Monotonic multi-hop delegation & cascading kill-switch:** `Scope.Delegate` enforces monotonic privilege and expiry narrowing (`ErrDelegationEscalation`); `Engine.RevokeMandate` invalidates all descendant proposals and pending approvals in flight (`ErrMandateRevoked`).
+- **Anti-TOCTOU & separation of duties:** approvals bind to `ChallengeHash = JCS(ArtifactSHA256 + Version + CanonicalArgs + EvidenceHashes + ClaimIDs + Authorities + Unknowns + PolicyDigest)`. Revoking evidence invalidates pending approvals (`ErrStaleApproval`); no actor or mandate in the proposer's delegation chain may approve (`ErrSelfApproval`).
+- **IETF AAT & DSSE / in-toto v1 offline receipts:** `LedgerEntry` carries `prev_hash`, `delegation_chain`, `deny_reason`, and `tombstone`; `ledger.SealDSSE` / `ledger.VerifyDSSE` emit standard in-toto v1 statements verifiable offline.
+- **LGPD/GDPR crypto-shredding (`guard.KeyringVault`):** masks PII before model egress and seals token maps per `(tenant_id, subject_id)`. Shredding a subject key honors erasure without breaking the hash-chained ledger.
+- **Local JSONL to Enterprise Postgres:** start locally with `ledger.OpenFileStore` (`O_APPEND|O_SYNC`, tamper-checked on load) or run multi-tenant PostgreSQL with `FORCE ROW LEVEL SECURITY` (`engine/enginepg`, `ledger/ledgerpg`).
 
-## Quick Start (Embed in Any Go App)
+## Quick Start (Embed in Go)
 
 ```bash
-go get github.com/aleconstancio/probat
+go get github.com/aleconstancio/probat/v2
 ```
 
 ```go
@@ -44,15 +54,15 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/engine"
-	"github.com/aleconstancio/probat/ledger"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/engine"
+	"github.com/aleconstancio/probat/v2/ledger"
 )
 
 func main() {
 	ctx := context.Background()
 	eng, _ := engine.New()
-	agent := probat.Scope{TenantID: "acme", ActorID: "eino-agent"}
+	agent := probat.Scope{TenantID: "acme", ActorID: "agent-1", MandateID: "mnd-1"}
 	human := probat.Scope{TenantID: "acme", ActorID: "reviewer-1"}
 
 	ev, _ := eng.RegisterEvidence(ctx, probat.Evidence{
@@ -77,9 +87,9 @@ func main() {
 		ExpectedChallengeHash: dec.ChallengeHash,
 	})
 
-	bundle, _ := eng.ExportBundle(ctx, human, "work-1")
+	env, _ := eng.ExportDSSE(ctx, human, "work-1")
 	pub := eng.Signer().(*ledger.Ed25519Signer).PublicKey()
-	if err := ledger.VerifyBundle(bundle, pub); err != nil {
+	if _, err := ledger.VerifyDSSE(env, pub); err != nil {
 		panic(err)
 	}
 }
@@ -89,26 +99,28 @@ func main() {
 
 | Package | Responsibility |
 |---|---|
-| `probat` (root) | Stdlib-only contracts: `Work`, `Scope`, `TrustLevel`, `Authority`, `Evidence`, `Claim`, `ArtifactRef`, `Proposal`, `Decision`, `Outcome`, `LedgerEntry`, `AuthorityResolver`, `PolicyEngine` |
+| `probat` (root) | Stdlib-only contracts: `Work`, `Scope`, `DelegationHop`, `TrustLevel`, `Privilege`, `ArtifactRef`, `Authority`, `Evidence`, `Claim`, `Proposal`, `Decision`, `Outcome`, `LedgerEntry` |
 | `jcs/` | Stdlib-only RFC 8785 JSON Canonicalization Scheme + `SHA256` |
-| `ledger/` + `ledger/ledgerpg/` | Ed25519 signer, hash-chained `MemoryStore` & Postgres `work_ledger` (`FORCE RLS` + immutability trigger), `ComputeChallengeHash`, offline `VerifyBundle` |
-| `guard/` | `IFCGate`, `PolicyGate`, `Chain`, `CitationVerifier`, `GroundingValidator`, `Anonymizer` (LGPD), `AESGCMTokenVault`, `KeyringVault` (`SubjectKeyStore` + master KEK wrapping) |
-| `engine/` + `engine/enginepg/` | Pluggable `Engine` (`CreateWork`, `RegisterEvidence`, `RegisterClaim`, `CommitArtifact`, `UnsealArtifact`, `ShredSubject`, `Propose`, `Approve`, `ListDecisions`, `RecordOutcome`, `ExportBundle`, `WrapTool`) + Postgres `Store` |
-| `mcp/` | Stdlib-only JSON-RPC 2.0 MCP server (in-process or remote via `PROBAT_URL`: `probat.register_evidence`, `probat.revoke_evidence`, `probat.register_claim`, `probat.commit_artifact`, `probat.propose`, `probat.approve`, `probat.list_pending_approvals`, `probat.get_decision`, `probat.record_outcome`, `probat.list_ledger`, `probat.export_bundle`) |
-| `httpapi/` | Stdlib `net/http` `/v1` API (`/v1/works/...`, `/v1/decisions` queue & approvals/outcomes, `/v1/artifacts/{id}/unseal`, `/v1/subjects/{id}`) |
-| `pack/` | Declarative YAML Compliance Packs (`PolicySpec`, starter `reference/legal-br`) |
-| `cmd/probat` | CLI (`demo`, `verify`, `mcp`, `pack`) |
-| `skills/probat-grounding/` | Portable `agentskills.io` skill teaching agents to emit evidence-anchored `Proposal` payloads |
+| `ledger/` + `ledger/ledgerpg/` | Ed25519 signer, `MemoryStore`, durable JSONL `FileStore`, Postgres `work_ledger` (`FORCE RLS`), `ComputeChallengeHash`, offline `VerifyBundle`, DSSE/in-toto `SealDSSE`/`VerifyDSSE` |
+| `guard/` | `IFCGate`, `PolicyGate`, `Chain`, `Anonymizer` (LGPD), `AESGCMTokenVault`, `KeyringVault` (crypto-shredding), `AuditObserver` |
+| `engine/` + `engine/enginepg/` | `Engine` (evidence, artifacts, proposals, approvals, mandate revocation, bundle/DSSE export, `WrapTool`) + Postgres `Store` |
+| `mcp/` | Transparent zero-trust `Proxy` (`probat proxy`) + 5-verb `Server` (`probat.evidence`, `probat.propose`, `probat.approve`, `probat.revoke`, `probat.export_bundle`) |
+| `httpapi/` | Stdlib `net/http` `/v1` API with fail-closed `ScopeResolver` |
+| `cmd/probat` | Single static CLI (`demo`, `proxy`, `mcp`, `verify`, `version`) |
+| `skills/probat/` | Portable `agentskills.io` skill for Probat commit-boundary usage |
 
-## Documentation & Verification
-
-- [Project Topology & Invariants](PROJECT.md) · [Documentation Index](docs/index.md) · [Reassessment](docs/reassessment.md) · [ADR 0002](docs/adr/0002-accountable-decision-runtime.md)
+## Verify Locally
 
 ```bash
 just verify
 ```
 
 Runs `gofmt -l .`, `CGO_ENABLED=0 golangci-lint run ./...`, `CGO_ENABLED=0 go vet ./...`, `CGO_ENABLED=0 go test -count=1 ./...`, and `CGO_ENABLED=0 go build ./...`.
+
+## Ecosystem Pairing
+
+- **[`magi`](https://github.com/aleconstancio/magi)** *(MIT)* governs how agents think, build, design, write, and audit work cleanly via portable `agentskills.io` skills.
+- **`probat`** governs deterministic proof, authorization, and compliance at the commit boundary.
 
 ## License
 

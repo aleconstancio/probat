@@ -3,10 +3,11 @@ package probat_test
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"testing"
 	"time"
 
-	"github.com/aleconstancio/probat"
+	"github.com/aleconstancio/probat/v2"
 )
 
 func TestScopeContextPropagation(t *testing.T) {
@@ -26,7 +27,7 @@ func TestScopeContextPropagation(t *testing.T) {
 	}
 	ctx := probat.WithScope(context.Background(), want)
 	got, ok := probat.ScopeFrom(ctx)
-	if !ok || got != want {
+	if !ok || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got (%+v, %v), want (%+v, true)", got, ok, want)
 	}
 }

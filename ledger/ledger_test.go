@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/ledger"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/ledger"
 )
 
 func TestHashChainAndOfflineVerifyBundle(t *testing.T) {

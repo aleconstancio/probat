@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/engine"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/engine"
 )
 
 func (s *Server) handleCreateWork(w http.ResponseWriter, r *http.Request, scope probat.Scope) {

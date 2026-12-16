@@ -5,20 +5,6 @@ before:
     - go mod tidy
 
 builds:
-  - id: probatd
-    main: ./cmd/probatd
-    binary: probatd
-    env:
-      - CGO_ENABLED=0
-    goos:
-      - linux
-      - darwin
-    goarch:
-      - amd64
-      - arm64
-    ldflags:
-      - -s -w -X main.Version={{.Version}} -X main.Commit={{.Commit}} -X main.Date={{.Date}}
-
   - id: probat
     main: ./cmd/probat
     binary: probat

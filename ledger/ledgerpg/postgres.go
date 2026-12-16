@@ -10,10 +10,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/internal/sqlutil"
-	"github.com/aleconstancio/probat/ledger"
-	"github.com/aleconstancio/probat/migrations"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/internal/sqlutil"
+	"github.com/aleconstancio/probat/v2/ledger"
+	"github.com/aleconstancio/probat/v2/migrations"
 )
 
 // PostgresStore is a PostgreSQL-backed append-only hash-chained ledger.Store.

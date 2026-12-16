@@ -1,5 +1,5 @@
 name: Bug Report
-description: File a reproducible bug report for Arandu
+description: File a reproducible bug report for Probat
 title: "[bug]: "
 labels: ["bug", "triage"]
 body:

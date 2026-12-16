@@ -5,7 +5,25 @@ All notable changes to Probat will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-16
+
+### Added
+
+- **Transparent zero-trust MCP proxy (`mcp.Proxy` / `probat proxy -- <cmd>`):** intercepts any upstream stdio MCP server; automatically hashes read-only outputs as untrusted `Evidence` (IFC tainting), blocks privileged calls until anti-TOCTOU `ChallengeHash` approval, and records signed execution receipts.
+- **Monotonic multi-hop delegation & cascading revocation (`Scope.Delegate`, `Engine.RevokeMandate`):** enforces monotonic privilege and expiry narrowing (`ErrDelegationEscalation`), multi-hop separation of duties across the full delegation chain, and cascading kill-switch revocation by `MandateID` (`ErrMandateRevoked`).
+- **IETF AAT fields & DSSE / in-toto v1 export (`ledger.SealDSSE`, `ledger.VerifyDSSE`, `Engine.ExportDSSE`):** adds `delegation_chain`, `deny_reason`, and `tombstone` to `LedgerEntry` digests and supports offline DSSE/in-toto verification in `probat verify`.
+- **Durable local JSONL ledger (`ledger.OpenFileStore`):** stdlib-only (`CGO_ENABLED=0`) append-only hash-chained file store with fail-closed tamper checking on open.
+- **Slim `skills/probat/SKILL.md`:** updated `agentskills.io` skill aligned with `probat proxy` and the 5-verb MCP surface.
+
+### Changed
+
+- **Go module path bumped to `github.com/aleconstancio/probat/v2`** with **zero third-party production dependencies** (`gopkg.in/yaml.v3` removed).
+- **MCP server slimmed from 11 tools to 5 atomic verbs:** `probat.evidence`, `probat.propose`, `probat.approve`, `probat.revoke`, `probat.export_bundle`.
+- **CI, Security, Release & public docs:** removed broken `probatd` target from `.goreleaser.yml`, updated CI/Security/Release workflows to `go-version: "1.26.x"`, and cleaned legacy `arandu` references from `CONTRIBUTING.md`, `PULL_REQUEST_TEMPLATE.md`, `PROJECT.md`, and `README.md`.
+
+### Removed
+
+- **`pack/` (YAML Compliance Packs + `legal-br`), `guard/citations.go`, `guard/grounding.go`, `skills/probat-grounding/`, `GLOSSARY.md`, and legacy `docs/specs/*`:** domain rules and semantic grounding now live in portable `agentskills.io` domain skills outside the Go commit kernel.
 
 ## [0.2.0] - 2026-12-06
 

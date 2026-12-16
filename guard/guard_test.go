@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/guard"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/guard"
 )
 
 func TestIFCGateBlocksOrEscalatesTaintedPrivilegedAction(t *testing.T) {
@@ -136,28 +136,5 @@ func TestKeyringVaultCryptoShredding(t *testing.T) {
 	}
 	if _, err := kv.Unseal(ctx, scope, "subj-42", sealed); !errors.Is(err, probat.ErrNotFound) {
 		t.Fatalf("expected ErrNotFound after crypto-shredding, got %v", err)
-	}
-}
-
-func TestCitationVerifier(t *testing.T) {
-	ctx := context.Background()
-	v := guard.NewCitationVerifier(guard.CitationConfig{
-		AllowedIDs:   map[string]bool{"clm-1": true, "ev-2": true},
-		MinCitations: 1,
-	})
-
-	vs, err := v.Verify(ctx, "The contract expires on Dec 31 [clm-1] per [ev-2].", nil)
-	if err != nil || len(vs) != 0 {
-		t.Fatalf("expected valid citations, got vs=%+v err=%v", vs, err)
-	}
-
-	vs, err = v.Verify(ctx, "Unsupported claim [clm-999].", nil)
-	if err != nil || len(vs) == 0 {
-		t.Fatalf("expected violation for ungrounded citation, got vs=%+v err=%v", vs, err)
-	}
-
-	vs, err = v.Verify(ctx, "No citations at all.", nil)
-	if err != nil || len(vs) == 0 {
-		t.Fatalf("expected violation for insufficient citations, got vs=%+v err=%v", vs, err)
 	}
 }

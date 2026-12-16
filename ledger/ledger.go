@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aleconstancio/probat"
-	"github.com/aleconstancio/probat/jcs"
+	"github.com/aleconstancio/probat/v2"
+	"github.com/aleconstancio/probat/v2/jcs"
 )
 
 // Ed25519Signer signs and verifies 32-byte digests using Ed25519.
@@ -160,33 +160,39 @@ func ComputeChallengeHash(in ChallengeInput) (string, error) {
 }
 
 type canonicalEntry struct {
-	Seq           int64  `json:"seq"`
-	PrevHash      string `json:"prev_hash"`
-	TenantID      string `json:"tenant_id"`
-	WorkID        string `json:"work_id"`
-	Kind          string `json:"kind"`
-	DecisionID    string `json:"decision_id,omitempty"`
-	ArtifactID    string `json:"artifact_id,omitempty"`
-	ChallengeHash string `json:"challenge_hash,omitempty"`
-	PayloadRef    string `json:"payload_ref,omitempty"`
-	ActorID       string `json:"actor_id,omitempty"`
-	CreatedAt     string `json:"created_at"`
+	Seq             int64                  `json:"seq"`
+	PrevHash        string                 `json:"prev_hash"`
+	TenantID        string                 `json:"tenant_id"`
+	WorkID          string                 `json:"work_id"`
+	Kind            string                 `json:"kind"`
+	DecisionID      string                 `json:"decision_id,omitempty"`
+	ArtifactID      string                 `json:"artifact_id,omitempty"`
+	ChallengeHash   string                 `json:"challenge_hash,omitempty"`
+	PayloadRef      string                 `json:"payload_ref,omitempty"`
+	ActorID         string                 `json:"actor_id,omitempty"`
+	DelegationChain []probat.DelegationHop `json:"delegation_chain,omitempty"`
+	DenyReason      string                 `json:"deny_reason,omitempty"`
+	Tombstone       bool                   `json:"tombstone,omitempty"`
+	CreatedAt       string                 `json:"created_at"`
 }
 
 // EntryDigest computes the deterministic JCS SHA-256 digest of an entry (excluding Hash and Signature).
 func EntryDigest(e probat.LedgerEntry) ([32]byte, error) {
 	return jcs.SHA256(canonicalEntry{
-		Seq:           e.Seq,
-		PrevHash:      e.PrevHash,
-		TenantID:      e.TenantID,
-		WorkID:        e.WorkID,
-		Kind:          e.Kind,
-		DecisionID:    e.DecisionID,
-		ArtifactID:    e.ArtifactID,
-		ChallengeHash: e.ChallengeHash,
-		PayloadRef:    e.PayloadRef,
-		ActorID:       e.ActorID,
-		CreatedAt:     e.CreatedAt.UTC().Format(time.RFC3339Nano),
+		Seq:             e.Seq,
+		PrevHash:        e.PrevHash,
+		TenantID:        e.TenantID,
+		WorkID:          e.WorkID,
+		Kind:            e.Kind,
+		DecisionID:      e.DecisionID,
+		ArtifactID:      e.ArtifactID,
+		ChallengeHash:   e.ChallengeHash,
+		PayloadRef:      e.PayloadRef,
+		ActorID:         e.ActorID,
+		DelegationChain: e.DelegationChain,
+		DenyReason:      e.DenyReason,
+		Tombstone:       e.Tombstone,
+		CreatedAt:       e.CreatedAt.UTC().Format(time.RFC3339Nano),
 	})
 }
 
